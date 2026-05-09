@@ -51,11 +51,24 @@ const WIDTH_PRESETS = [
   { label: '4K', value: 3840 },
 ];
 
+const ORIGINAL_WIDTH_VALUE = 'original';
+const CUSTOM_WIDTH_VALUE = 'custom';
+const ORIGINAL_WIDTH_LABEL = 'Tamaño orig.';
+
 export function FileItem({ file, onDownload, onRemove, onWidthChange }: FileItemProps) {
   const theme = useTheme();
   const isPdf = file.originalFile.type === 'application/pdf';
   const savings = file.status === 'done' ? getSavingsPercent(file.originalSize, file.outputSize) : 0;
   const grew = savings < 0;
+  const selectedWidth = file.originalWidth ? (file.targetWidth ?? file.originalWidth) : undefined;
+  const resolutionSelectValue =
+    selectedWidth && file.originalWidth
+      ? selectedWidth === file.originalWidth
+        ? ORIGINAL_WIDTH_VALUE
+        : WIDTH_PRESETS.some((p) => p.value === selectedWidth)
+          ? selectedWidth
+          : CUSTOM_WIDTH_VALUE
+      : CUSTOM_WIDTH_VALUE;
 
   return (
     <Box
@@ -159,14 +172,14 @@ export function FileItem({ file, onDownload, onRemove, onWidthChange }: FileItem
           <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: { xs: 1, sm: 2 }, mt: 1, px: 0.5 }}>
             <Select
               size="small"
-              value={
-                WIDTH_PRESETS.some((p) => p.value === file.targetWidth)
-                  ? file.targetWidth
-                  : 'custom'
-              }
+              value={resolutionSelectValue}
               onChange={(e) => {
                 const val = e.target.value;
-                if (val !== 'custom') {
+                if (val === ORIGINAL_WIDTH_VALUE) {
+                  if (file.originalWidth) {
+                    onWidthChange(file.id, file.originalWidth);
+                  }
+                } else if (val !== CUSTOM_WIDTH_VALUE) {
                   onWidthChange(file.id, Number(val));
                 }
               }}
@@ -181,7 +194,10 @@ export function FileItem({ file, onDownload, onRemove, onWidthChange }: FileItem
                 '& .MuiSelect-select': { py: 0, px: 1, display: 'flex', alignItems: 'center' },
               }}
             >
-              <MenuItem value="custom" sx={{ fontSize: '0.75rem', display: 'none' }}>
+              <MenuItem value={ORIGINAL_WIDTH_VALUE} sx={{ fontSize: '0.75rem' }}>
+                {ORIGINAL_WIDTH_LABEL}
+              </MenuItem>
+              <MenuItem value={CUSTOM_WIDTH_VALUE} sx={{ fontSize: '0.75rem', display: 'none' }}>
                 Custom
               </MenuItem>
               {WIDTH_PRESETS.map((p) => (
@@ -193,7 +209,7 @@ export function FileItem({ file, onDownload, onRemove, onWidthChange }: FileItem
 
             <Slider
               size="small"
-              value={file.targetWidth || file.originalWidth}
+              value={selectedWidth || file.originalWidth}
               min={Math.max(10, Math.round(file.originalWidth * 0.1))}
               max={Math.max(file.originalWidth, 3840)}
               onChange={(_e, val) => onWidthChange(file.id, val as number)}
@@ -222,7 +238,7 @@ export function FileItem({ file, onDownload, onRemove, onWidthChange }: FileItem
             />
 
             <Input
-              value={file.targetWidth || file.originalWidth}
+              value={selectedWidth || file.originalWidth}
               size="small"
               onChange={(e) => {
                 const val = Number(e.target.value);

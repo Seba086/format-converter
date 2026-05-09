@@ -39,7 +39,7 @@ export function useImageConverter() {
         originalSize: file.size,
         originalWidth,
         originalHeight,
-        targetWidth: originalWidth ? 1920 : undefined,
+        targetWidth: originalWidth,
         outputBlob: null,
         outputSize: 0,
         outputFormat: settingsRef.current.outputFormat,
